@@ -1,7 +1,28 @@
 # Air advice cards
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/icon-dark.svg">
+  <img src="assets/icon-light.svg" alt="Air advice cards icon" width="96">
+</picture>
+
+[![Marketplace: custom repository](https://img.shields.io/badge/Marketplace-custom%20repository-41BDF5)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=air-advice-cards&category=plugin)
+[![Latest release](https://img.shields.io/github/v/release/the-cyberspace/air-advice-cards?label=release)](https://github.com/the-cyberspace/air-advice-cards/releases/latest)
+[![Minimum Home Assistant version (from hacs.json)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthe-cyberspace%2Fair-advice-cards%2Fmain%2Fhacs.json&query=%24.homeassistant&label=Home%20Assistant&prefix=%E2%89%A5%20&color=41BDF5&logo=homeassistant&logoColor=white)](https://github.com/the-cyberspace/air-advice-cards/blob/main/hacs.json)
 [![Validate workflow status](https://img.shields.io/github/actions/workflow/status/the-cyberspace/air-advice-cards/validate.yml?branch=main&label=validate)](https://github.com/the-cyberspace/air-advice-cards/actions/workflows/validate.yml)
 [![Licence](https://img.shields.io/github/license/the-cyberspace/air-advice-cards?label=licence)](https://github.com/the-cyberspace/air-advice-cards/blob/main/LICENSE)
+
+[![GitHub stars](https://img.shields.io/github/stars/the-cyberspace/air-advice-cards?style=flat&label=stars)](https://github.com/the-cyberspace/air-advice-cards/stargazers)
+[![Downloads of all releases](https://img.shields.io/github/downloads/the-cyberspace/air-advice-cards/total?label=downloads)](https://github.com/the-cyberspace/air-advice-cards/releases)
+[![Last commit](https://img.shields.io/github/last-commit/the-cyberspace/air-advice-cards?label=last%20commit)](https://github.com/the-cyberspace/air-advice-cards/commits/main)
+[![Open issues](https://img.shields.io/github/issues/the-cyberspace/air-advice-cards?label=open%20issues)](https://github.com/the-cyberspace/air-advice-cards/issues)
+
+**See it in action.** Screenshot from a clean Home Assistant test instance with made-up demo data: the window advice
+card with four rooms and the wood burning card with today, tomorrow and the blocks of 6 hours.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img alt="Left: the card 'Can the window open?' with four rooms, briefly for 5 minutes in the living room because of high CO2 and orange wood burning advice, done in the bedroom with an open window, not needed in the study and briefly in the humid bathroom. Right: the wood burning card with orange now, a possible window today from 10:00 to 22:00, do not burn tomorrow and four coloured blocks of 6 hours." src="docs/images/overview-light.png">
+</picture>
 
 Two Home Assistant dashboard cards that turn the sensors you already have into plain advice:
 
@@ -77,9 +98,13 @@ show_forecast: true
 The forecast comes from the action `stookwijzer.get_forecast` of the Stookwijzer integration. You can also point
 `forecast_entity` at a sensor with a `forecast` attribute (a list of `datetime`, `advice` and `final`).
 
-## Privacy
+## Privacy and data use
 
 The cards only read entities in your own Home Assistant. They do not contact any other service.
+
+## Contributing
+
+New ideas and extensions are always welcome: open an issue or a pull request.
 
 ## Licence
 

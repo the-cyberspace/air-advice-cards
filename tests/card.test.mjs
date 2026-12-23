@@ -182,7 +182,7 @@ test("window card in English: rooms, verdicts, outdoor line", async () => {
   assert.match(html, /Bedroom/);
   assert.match(html, /CO₂ 1,530 ppm · 52% · 19\.5 °C/);
   assert.match(html, /class="verdict v-no">No</);
-  assert.match(html, /wait: wood burning advice red; CO2 1,530 ppm/);
+  assert.match(html, /wait: wood burning advice red; CO₂ 1,530 ppm/);
   assert.match(html, /class="verdict v-unknown">No reading</);
 });
 
