@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.3.0 (2026-12-24)
+
+### Added
+
+- `window-advice-card`: optional `note`, a sensor whose text is shown as an extra line under the heading (for
+  example a local hint about crops in bloom or roadworks). Empty, unknown or off shows nothing.
+
 ## 0.2.0 (2026-12-24)
 
 ### Added

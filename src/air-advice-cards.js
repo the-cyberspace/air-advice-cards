@@ -14,7 +14,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const AAC_VERSION = "0.2.0";
+  const AAC_VERSION = "0.3.0";
   const WINDOW_TAG = "window-advice-card";
   const WOOD_TAG = "wood-burning-card";
   const DOC_URL = "https://github.com/the-cyberspace/air-advice-cards";
@@ -117,6 +117,7 @@
       e_air_quality: "Air quality index",
       e_pollen: "Pollen",
       e_burning: "Wood burning advice (Stookwijzer)",
+      e_note: "Extra line (sensor)",
       e_co2_air: "Air from CO2 (ppm)",
       e_co2_good: "CO2 aired enough (ppm)",
       e_humidity_air: "Air from humidity (%)",
@@ -138,6 +139,7 @@
       h_weather: "Used for temperature, humidity, wind and rain when no separate sensor is set.",
       h_pollen: "A number (grains/m³ or index) or a text such as high or very high.",
       h_burning: "The advice sensor of the Stookwijzer integration, or a binary sensor for a burning alert.",
+      h_note: "A sensor whose text is shown as an extra line under the heading, for example a local hint about crops or roadworks. Empty, unknown or off shows nothing.",
       h_config_entry_id: "Only needed when the card cannot find it itself.",
       h_forecast_entity: "Instead of the Stookwijzer action: a sensor with a list of {datetime, advice} items.",
     },
@@ -233,6 +235,7 @@
       e_air_quality: "Luchtkwaliteitsindex",
       e_pollen: "Pollen",
       e_burning: "Stookadvies (Stookwijzer)",
+      e_note: "Extra regel (sensor)",
       e_co2_air: "Luchten vanaf CO2 (ppm)",
       e_co2_good: "CO2 genoeg gelucht (ppm)",
       e_humidity_air: "Luchten vanaf vocht (%)",
@@ -254,6 +257,7 @@
       h_weather: "Voor temperatuur, vocht, wind en regen als er geen aparte sensor is ingesteld.",
       h_pollen: "Een getal (korrels/m³ of index) of een tekst zoals hoog of zeer hoog.",
       h_burning: "De adviessensor van de Stookwijzer-integratie, of een binaire sensor voor een stookalert.",
+      h_note: "Een sensor waarvan de tekst als extra regel onder de kop staat, bijvoorbeeld een lokale tip over gewassen of wegwerkzaamheden. Leeg, onbekend of uit toont niets.",
       h_config_entry_id: "Alleen nodig als de kaart hem zelf niet vindt.",
       h_forecast_entity: "In plaats van de Stookwijzer-actie: een sensor met een lijst van {datetime, advice}-items.",
     },
@@ -277,6 +281,11 @@
   const isNum = (v) => v !== null && v !== undefined && typeof v !== "boolean" && String(v).trim() !== "" && Number.isFinite(Number(v));
   const domainOf = (id) => String(id || "").split(".")[0];
   const BAD = ["unknown", "unavailable", "", "none"];
+  // optional extra line: the text state of a sensor; nothing when empty, unknown or off
+  const noteText = (st) => {
+    const v = st && typeof st.state === "string" ? st.state.trim() : "";
+    return v && !BAD.includes(v.toLowerCase()) && v.toLowerCase() !== "off" ? v : "";
+  };
   const numLocale = (hass, cfg) => {
     const nf = hass && hass.locale && hass.locale.number_format;
     if (nf === "comma_decimal") return "en-US";
@@ -597,6 +606,7 @@
               { name: "air_quality", selector: ent(VALUE_DOMAINS) },
               { name: "pollen", selector: ent(LEVEL_DOMAINS) },
               { name: "burning", selector: ent(["sensor", "binary_sensor"]) },
+              { name: "note", selector: ent(["sensor", "input_text"]) },
             ],
           },
           {
@@ -633,7 +643,7 @@
     }
 
     setConfig(config) {
-      this._check(config, ["weather", "outdoor_temperature", "outdoor_humidity", "rain", "wind", "air_quality", "pollen", "burning"],
+      this._check(config, ["weather", "outdoor_temperature", "outdoor_humidity", "rain", "wind", "air_quality", "pollen", "burning", "note"],
         Object.keys(WINDOW_DEFAULTS), ["rooms"]);
       for (const r of config.rooms || []) {
         if (!r || typeof r !== "object") throw new Error(tr(langOf(this._hass, config), "err_list", { key: "rooms" }));
@@ -651,7 +661,7 @@
 
     _entities() {
       const c = this._config;
-      return [c.weather, c.outdoor_temperature, c.outdoor_humidity, c.rain, c.wind, c.air_quality, c.pollen, c.burning,
+      return [c.weather, c.outdoor_temperature, c.outdoor_humidity, c.rain, c.wind, c.air_quality, c.pollen, c.burning, c.note,
         ...(c.rooms || []).flatMap((r) => (r ? [r.co2, r.humidity, r.temperature, ...windowIds(r.window)] : []))].filter((x) => typeof x === "string" && x);
     }
 
@@ -721,6 +731,9 @@
         sub = `${esc(t("outside"))}: ${esc(bits.join(" · "))}`;
       }
       const parts = [this._head(icon, title, sub, "")];
+      const ns = c.note && h.states[c.note];
+      const note = noteText(ns);
+      if (note) parts.push(msg("", (ns.attributes && ns.attributes.icon) || "mdi:information-outline", note));
       if (!rooms.length) parts.push(msg("", "mdi:information-outline", t("not_configured_window")));
       for (const id of missing) parts.push(msg("warning", "mdi:alert-outline", t("not_found", { entity: id })));
       const rows = rooms.map((r) => {
@@ -1074,7 +1087,7 @@
 
   // for the tests: pure helpers, not used by Home Assistant
   if (typeof globalThis !== "undefined" && globalThis.__AAC_TEST__) {
-    globalThis.__AAC_TEST__.helpers = { windowIds, windowState, absHumidity, toKmh, toBft, burningCode, pollenHigh, outsideBlockers, windowVerdict, airingMinutes, normaliseForecast, daySummary, dayOf, I18N, FORECAST_CACHE };
+    globalThis.__AAC_TEST__.helpers = { noteText, windowIds, windowState, absHumidity, toKmh, toBft, burningCode, pollenHigh, outsideBlockers, windowVerdict, airingMinutes, normaliseForecast, daySummary, dayOf, I18N, FORECAST_CACHE };
   }
   console.info(`%c AIR-ADVICE-CARDS %c ${AAC_VERSION} `, "color:#fff;background:#3F6E5A;font-weight:600", "color:#3F6E5A;background:#fff");
 })();

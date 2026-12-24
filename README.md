@@ -58,6 +58,7 @@ weather: weather.home              # outdoor temperature, humidity, wind and rai
 burning: sensor.stookwijzer_advice # optional: wood burning advice (code_yellow / code_orange / code_red)
 air_quality: sensor.stookwijzer_air_quality_index  # optional
 pollen: sensor.pollen_level        # optional: a level, a number or a binary sensor
+note: sensor.local_air_hint        # optional: a text sensor shown as an extra line (empty = hidden)
 rooms:
   - name: Living room
     co2: sensor.living_room_co2

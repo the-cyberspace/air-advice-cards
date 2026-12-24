@@ -232,6 +232,21 @@ test("several windows per room: any open counts, the longest open one sets the t
   assert.throws(() => card.setConfig({ rooms: [{ name: "X", window: ["binary_sensor.ok", 5] }] }), /window/);
 });
 
+test("extra line from a note sensor (I794): text shown, empty/unknown/off hidden, HTML escaped", async () => {
+  const { helpers, Window } = load("nl");
+  assert.equal(helpers.noteText({ state: " Grasland in bloei " }), "Grasland in bloei");
+  for (const v of ["", "unknown", "unavailable", "off", "None"]) assert.equal(helpers.noteText({ state: v }), "");
+  assert.equal(helpers.noteText(undefined), "");
+  const cfg = { note: "sensor.tip", rooms: [{ name: "Woonkamer", co2: "sensor.c" }] };
+  const base = [["sensor.c", "600", { unit_of_measurement: "ppm" }]];
+  const a = await render(Window, cfg, [...base, ["sensor.tip", "Grasland in bloei <rond> het huis", { icon: "mdi:sprout" }]], "nl");
+  assert.match(a.html, /mdi:sprout/);
+  assert.match(a.html, /Grasland in bloei &lt;rond&gt; het huis/);
+  const b = await render(Window, cfg, [...base, ["sensor.tip", "unknown", { icon: "mdi:sprout" }]], "nl");
+  assert.doesNotMatch(b.html, /mdi:sprout/);
+  assert.throws(() => new Window().setConfig({ note: "geen-entiteit" }), /note/);
+});
+
 const FORECAST = [
   { datetime: "2026-12-23T04:00:00+01:00", advice: "code_red", final: true },
   { datetime: "2026-12-23T10:00:00+01:00", advice: "code_yellow", final: true },
