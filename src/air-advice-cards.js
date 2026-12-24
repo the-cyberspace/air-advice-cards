@@ -14,7 +14,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const AAC_VERSION = "0.3.1";
+  const AAC_VERSION = "0.3.2";
   const WINDOW_TAG = "window-advice-card";
   const WOOD_TAG = "wood-burning-card";
   const DOC_URL = "https://github.com/the-cyberspace/air-advice-cards";
@@ -1040,9 +1040,9 @@
     .room-why:empty { display: none; }
     .verdict { justify-self: end; white-space: nowrap; font-size: var(--ha-font-size-s, 12px); font-weight: var(--ha-font-weight-medium, 500); padding: 4px 10px;
       border-radius: var(--ha-border-radius-pill, 9999px); border: 1px solid var(--divider-color); color: var(--primary-text-color); }
-    .v-yes, .v-open_ok { color: var(--rf-goed, color-mix(in srgb, var(--success-color, #43a047) 50%, var(--primary-text-color))); border-color: color-mix(in srgb, var(--success-color, #43a047) 60%, transparent); background: color-mix(in srgb, var(--success-color, #43a047) 12%, transparent); }
-    .v-short { color: var(--rf-let-op, color-mix(in srgb, var(--warning-color, #ffa600) 45%, var(--primary-text-color))); border-color: color-mix(in srgb, var(--warning-color, #ffa600) 60%, transparent); background: color-mix(in srgb, var(--warning-color, #ffa600) 12%, transparent); }
-    .v-no, .v-close { color: var(--rf-fout, color-mix(in srgb, var(--error-color, #db4437) 60%, var(--primary-text-color))); border-color: color-mix(in srgb, var(--error-color, #db4437) 60%, transparent); background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); }
+    .v-yes, .v-open_ok { color: var(--air-advice-good-color, color-mix(in srgb, var(--success-color, #43a047) 50%, var(--primary-text-color))); border-color: color-mix(in srgb, var(--success-color, #43a047) 60%, transparent); background: color-mix(in srgb, var(--success-color, #43a047) 12%, transparent); }
+    .v-short { color: var(--air-advice-warning-color, color-mix(in srgb, var(--warning-color, #ffa600) 45%, var(--primary-text-color))); border-color: color-mix(in srgb, var(--warning-color, #ffa600) 60%, transparent); background: color-mix(in srgb, var(--warning-color, #ffa600) 12%, transparent); }
+    .v-no, .v-close { color: var(--air-advice-bad-color, color-mix(in srgb, var(--error-color, #db4437) 60%, var(--primary-text-color))); border-color: color-mix(in srgb, var(--error-color, #db4437) 60%, transparent); background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); }
     .v-not_needed, .v-enough, .v-unknown { color: var(--secondary-text-color); }
   `;
 

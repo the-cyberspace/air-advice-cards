@@ -112,6 +112,18 @@ show_forecast: true
 The forecast comes from the action `stookwijzer.get_forecast` of the Stookwijzer integration. You can also point
 `forecast_entity` at a sensor with a `forecast` attribute (a list of `datetime`, `advice` and `final`).
 
+## Theming
+
+The cards follow your Home Assistant theme. The colours of the window advice verdicts come from the standard
+`--success-color`, `--warning-color` and `--error-color`. To set them for these cards only, add any of these to your
+theme:
+
+```yaml
+air-advice-good-color: "#2e7d32"
+air-advice-warning-color: "#8a5a00"
+air-advice-bad-color: "#b3261e"
+```
+
 ## Privacy and data use
 
 The cards only read entities in your own Home Assistant. They do not contact any other service.

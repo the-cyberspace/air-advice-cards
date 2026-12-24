@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.3.2 (2026-12-24)
+
+### Changed
+
+- `window-advice-card`: the verdict label colours no longer read private design tokens. A theme can set them with the
+  card's own variables `--air-advice-good-color`, `--air-advice-warning-color` and `--air-advice-bad-color`; without
+  them the card uses the standard `--success-color`, `--warning-color` and `--error-color` mixed with the primary text
+  colour (still at least 4.5:1).
+
 ## 0.3.1 (2026-12-24)
 
 ### Fixed
