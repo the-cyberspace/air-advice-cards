@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.3.1 (2026-12-24)
+
+### Fixed
+
+- `window-advice-card`: the verdict labels (for example "Yes · 10 min") now have a contrast of at least 4.5:1 in
+  light and dark themes (WCAG AA). The text colour uses the design tokens `--rf-goed`, `--rf-let-op` and `--rf-fout`
+  when a theme sets them, otherwise the status colour mixed with the primary text colour. Border and background tint
+  are unchanged.
+
 ## 0.3.0 (2026-12-24)
 
 ### Added
