@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.2.0 (2026-12-24)
+
+### Added
+
+- `window-advice-card`: `window` of a room also takes a list of entities (a room with several windows). Open when
+  any of them is open; the airing time follows the window that has been open longest. Entries that are not entity
+  IDs are refused with a clear error.
+
 ## 0.1.0 (2026-12-23)
 
 ### Added

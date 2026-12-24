@@ -205,6 +205,33 @@ test("window card in Dutch, open window and missing entity", async () => {
   assert.match(html, /Entiteit niet gevonden: sensor\.gone/);
 });
 
+test("several windows per room: any open counts, the longest open one sets the time (I693)", async () => {
+  const { helpers, Window } = load("nl");
+  const st = (state, minutesAgo) => ({ state, last_changed: new Date(NOW - minutesAgo * 60000).toISOString() });
+  assert.deepEqual([...helpers.windowIds(["binary_sensor.a", "", null, "binary_sensor.b"])], ["binary_sensor.a", "binary_sensor.b"]);
+  assert.deepEqual([...helpers.windowIds("binary_sensor.a")], ["binary_sensor.a"]);
+  const s = { "binary_sensor.front": st("off", 60), "binary_sensor.back": st("on", 4), "binary_sensor.tilt": st("on", 12) };
+  assert.deepEqual({ ...helpers.windowState(s, ["binary_sensor.front", "binary_sensor.back", "binary_sensor.tilt"], NOW) }, { open: true, openMinutes: 12 });
+  assert.deepEqual({ ...helpers.windowState(s, ["binary_sensor.front"], NOW) }, { open: false, openMinutes: null });
+  assert.deepEqual({ ...helpers.windowState(s, ["binary_sensor.gone"], NOW) }, { open: null, openMinutes: null });
+  assert.deepEqual({ ...helpers.windowState(s, "binary_sensor.back", NOW) }, { open: true, openMinutes: 4 });
+  // only the back window is open: the living room still says the window is open (enough aired at CO2 600)
+  const { html } = await render(Window, {
+    outdoor_temperature: "sensor.out_t",
+    rooms: [{ name: "Woonkamer", co2: "sensor.c", window: ["binary_sensor.front", "binary_sensor.back", "binary_sensor.gone"] }],
+  }, [
+    ["sensor.out_t", "12", { unit_of_measurement: "°C" }],
+    ["sensor.c", "600", { unit_of_measurement: "ppm" }],
+    ["binary_sensor.front", "off", {}, 60],
+    ["binary_sensor.back", "on", {}, 6],
+  ], "nl");
+  assert.match(html, /v-enough">Klaar</);
+  assert.match(html, /Entiteit niet gevonden: binary_sensor\.gone/);
+  // a bad entry in the list is refused
+  const card = new Window();
+  assert.throws(() => card.setConfig({ rooms: [{ name: "X", window: ["binary_sensor.ok", 5] }] }), /window/);
+});
+
 const FORECAST = [
   { datetime: "2026-12-23T04:00:00+01:00", advice: "code_red", final: true },
   { datetime: "2026-12-23T10:00:00+01:00", advice: "code_yellow", final: true },

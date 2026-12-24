@@ -14,7 +14,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const AAC_VERSION = "0.1.0";
+  const AAC_VERSION = "0.2.0";
   const WINDOW_TAG = "window-advice-card";
   const WOOD_TAG = "wood-burning-card";
   const DOC_URL = "https://github.com/the-cyberspace/air-advice-cards";
@@ -104,7 +104,7 @@
       e_room_co2: "CO2 sensor",
       e_room_humidity: "Humidity sensor",
       e_room_temperature: "Temperature sensor",
-      e_room_window: "Window or door contact",
+      e_room_window: "Window or door contact (several windows: a list in YAML)",
       e_section_rooms: "Rooms",
       e_section_outside: "Outside",
       e_section_thresholds: "Thresholds",
@@ -220,7 +220,7 @@
       e_room_co2: "CO2-sensor",
       e_room_humidity: "Vochtsensor",
       e_room_temperature: "Temperatuursensor",
-      e_room_window: "Raam- of deurcontact",
+      e_room_window: "Raam- of deurcontact (meerdere ramen: een lijst in YAML)",
       e_section_rooms: "Ruimtes",
       e_section_outside: "Buiten",
       e_section_thresholds: "Drempels",
@@ -464,6 +464,17 @@
     computeHelper: (s) => (I18N.en["h_" + s.name] ? t("h_" + s.name) : undefined),
   });
   const boxNum = (min, max, step) => ({ number: { min, max, step, mode: "box" } });
+  // a room's window: one entity ID or a list (a living room with several windows); empty entries are ignored
+  const windowIds = (w) => (Array.isArray(w) ? w : [w]).filter((x) => typeof x === "string" && x);
+  // open = any of the windows is open; openMinutes = the window that has been open longest; null when no state is known
+  const windowState = (states, w, now) => {
+    const known = windowIds(w).map((id) => states[id]).filter(Boolean);
+    if (!known.length) return { open: null, openMinutes: null };
+    const open = known.filter((st) => ["on", "open", "opening"].includes(st.state));
+    if (!open.length) return { open: false, openMinutes: null };
+    const mins = open.map((st) => Date.parse(st.last_changed)).filter(Number.isFinite).map((t) => Math.max(0, Math.floor((now - t) / 60000)));
+    return { open: true, openMinutes: mins.length ? Math.max(...mins) : null };
+  };
 
   // shared base for both cards: config checks, hass updates, formatting
   class AirAdviceBase extends HTMLElement {
@@ -626,6 +637,10 @@
         Object.keys(WINDOW_DEFAULTS), ["rooms"]);
       for (const r of config.rooms || []) {
         if (!r || typeof r !== "object") throw new Error(tr(langOf(this._hass, config), "err_list", { key: "rooms" }));
+        const w = r.window;
+        if (w !== undefined && w !== null && w !== "" && (Array.isArray(w) ? w : [w]).some((x) => typeof x !== "string" || !x.includes("."))) {
+          throw new Error(tr(langOf(this._hass, config), "err_entity", { key: "window" }));
+        }
       }
       this._config = { show_outside: true, ...config };
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -637,7 +652,7 @@
     _entities() {
       const c = this._config;
       return [c.weather, c.outdoor_temperature, c.outdoor_humidity, c.rain, c.wind, c.air_quality, c.pollen, c.burning,
-        ...(c.rooms || []).flatMap((r) => (r ? [r.co2, r.humidity, r.temperature, r.window] : []))].filter((x) => typeof x === "string" && x);
+        ...(c.rooms || []).flatMap((r) => (r ? [r.co2, r.humidity, r.temperature, ...windowIds(r.window)] : []))].filter((x) => typeof x === "string" && x);
     }
 
     _thresholds() {
@@ -709,13 +724,11 @@
       if (!rooms.length) parts.push(msg("", "mdi:information-outline", t("not_configured_window")));
       for (const id of missing) parts.push(msg("warning", "mdi:alert-outline", t("not_found", { entity: id })));
       const rows = rooms.map((r) => {
-        const ws = r.window && h.states[r.window];
-        const open = ws ? ["on", "open", "opening"].includes(ws.state) : null;
-        const since = ws ? Date.parse(ws.last_changed) : NaN;
+        const { open, openMinutes } = windowState(h.states, r.window, now);
         const room = {
           co2: num(h, r.co2), humidity: num(h, r.humidity),
           temp: toCelsius(num(h, r.temperature), r.temperature && h.states[r.temperature] && h.states[r.temperature].attributes.unit_of_measurement),
-          open, openMinutes: open && Number.isFinite(since) ? Math.max(0, Math.floor((now - since) / 60000)) : null,
+          open, openMinutes,
         };
         const v = windowVerdict(room, o, th);
         const label = v.verdict === "unknown" ? t("no_reading") : t("v_" + v.verdict);
@@ -1061,7 +1074,7 @@
 
   // for the tests: pure helpers, not used by Home Assistant
   if (typeof globalThis !== "undefined" && globalThis.__AAC_TEST__) {
-    globalThis.__AAC_TEST__.helpers = { absHumidity, toKmh, toBft, burningCode, pollenHigh, outsideBlockers, windowVerdict, airingMinutes, normaliseForecast, daySummary, dayOf, I18N, FORECAST_CACHE };
+    globalThis.__AAC_TEST__.helpers = { windowIds, windowState, absHumidity, toKmh, toBft, burningCode, pollenHigh, outsideBlockers, windowVerdict, airingMinutes, normaliseForecast, daySummary, dayOf, I18N, FORECAST_CACHE };
   }
   console.info(`%c AIR-ADVICE-CARDS %c ${AAC_VERSION} `, "color:#fff;background:#3F6E5A;font-weight:600", "color:#3F6E5A;background:#fff");
 })();

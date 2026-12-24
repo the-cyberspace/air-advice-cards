@@ -70,6 +70,19 @@ rooms:
     window: binary_sensor.bedroom_window   # optional: switches to "keep airing / done / close it"
 ```
 
+A room with more than one window: give `window` a list. The room counts as open when any of them is open, and
+the airing time follows the window that has been open longest. The visual editor shows one window; a list is set
+in YAML.
+
+```yaml
+  - name: Living room
+    co2: sensor.living_room_co2
+    window:
+      - binary_sensor.living_room_front_window
+      - binary_sensor.living_room_back_window
+      - binary_sensor.living_room_tilt_window
+```
+
 Separate outdoor sensors can replace the weather entity: `outdoor_temperature`, `outdoor_humidity`, `rain`
 (a rain rate sensor in mm/h or a binary sensor) and `wind` (km/h or Beaufort).
 
