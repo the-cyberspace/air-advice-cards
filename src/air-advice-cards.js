@@ -14,7 +14,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const AAC_VERSION = "0.3.2";
+  const AAC_VERSION = "0.4.0";
   const WINDOW_TAG = "window-advice-card";
   const WOOD_TAG = "wood-burning-card";
   const DOC_URL = "https://github.com/the-cyberspace/air-advice-cards";
@@ -130,6 +130,12 @@
       e_wind_hard: "Wind: wait from (km/h)",
       e_cold: "Cold below (°C)",
       e_show_outside: "Show the outdoor line",
+      best_now: "Now is a good moment to air",
+      best_at: "Best moment to air: {time} · {details}",
+      best_at_tomorrow: "Best moment to air: tomorrow {time} · {details}",
+      best_none: "No dry, calm moment to air in the next {n} hours",
+      best_dry: "dry",
+      e_best_time: "Show the best moment to air (hourly forecast of the weather entity)",
       e_advice: "Advice sensor (Stookwijzer)",
       e_config_entry_id: "Stookwijzer configuration ID",
       e_alert: "Burning alert (optional)",
@@ -248,6 +254,12 @@
       e_wind_hard: "Wind: wachten vanaf (km/u)",
       e_cold: "Koud onder (°C)",
       e_show_outside: "Regel met buitenlucht tonen",
+      best_now: "Nu is een goed moment om te luchten",
+      best_at: "Beste luchtmoment: {time} · {details}",
+      best_at_tomorrow: "Beste luchtmoment: morgen {time} · {details}",
+      best_none: "De komende {n} uur geen droog, rustig moment om te luchten",
+      best_dry: "droog",
+      e_best_time: "Beste luchtmoment tonen (uurverwachting van de weerentiteit)",
       e_advice: "Adviessensor (Stookwijzer)",
       e_config_entry_id: "Stookwijzer-configuratie-ID",
       e_alert: "Stookalert (optioneel)",
@@ -426,6 +438,37 @@
     if (soft.length) return { verdict: "not_needed", minutes: null, reasons: [["r_fresh"], ["r_outside", { list: soft }]], hard, soft };
     if (cooling || !cold) return { verdict: "yes", minutes: cooling ? null : minutes, reasons: [cooling ? ["r_warm"] : ["r_fresh"]], hard, soft };
     return { verdict: "not_needed", minutes: null, reasons: [["r_fresh"]], hard, soft };
+  };
+
+  // The best hour to air in the coming hours from an hourly weather forecast ([{datetime, temperature, wind_speed,
+  // precipitation, condition}]): no rain or wind objection and the mildest temperature (least heat lost), only between
+  // fromHour and toHour local time. Only the weather counts per hour; air quality, pollen and wood burning have their own
+  // forecasts. When one of those says no right now (opts.nowBlocked), the current hour is skipped.
+  // Returns { t, temp, windKmh, now } (now = the current hour is as good), { none: true } or null (no forecast).
+  const bestAiringHour = (forecast, thIn, now, tz, opts = {}) => {
+    if (!Array.isArray(forecast) || !forecast.length) return null;
+    const th = { ...WINDOW_DEFAULTS, ...thIn };
+    const hours = opts.hours || 12, fromHour = opts.fromHour == null ? 7 : opts.fromHour, toHour = opts.toHour == null ? 23 : opts.toHour;
+    const cands = [];
+    for (const f of forecast) {
+      const t = Date.parse(f && f.datetime);
+      if (!Number.isFinite(t) || t + 3600e3 <= now || t > now + hours * 3600e3) continue;
+      if (opts.nowBlocked && t <= now) continue;
+      const h = partsIn(t, tz).h;
+      if (h < fromHour || h >= toHour) continue;
+      const temp = isNum(f.temperature) ? toCelsius(Number(f.temperature), opts.tempUnit) : null;
+      const windKmh = isNum(f.wind_speed) ? toKmh(Number(f.wind_speed), opts.windUnit) : null;
+      const rain = isNum(f.precipitation)
+        ? (Number(f.precipitation) >= th.rain_hard ? "hard" : Number(f.precipitation) >= th.rain_soft ? "soft" : null)
+        : WEATHER_RAIN[f.condition] || null;
+      const { hard, soft } = outsideBlockers({ temp, windKmh, rain }, th);
+      if (!hard.length && !soft.length) cands.push({ t, temp, windKmh });
+    }
+    if (!cands.length) return { none: true, hours };
+    const best = cands.reduce((a, b) => ((b.temp != null ? b.temp : -99) > (a.temp != null ? a.temp : -99) + 0.5 ? b : a));
+    const cur = cands[0].t <= now ? cands[0] : null;
+    const nowOk = cur && (cur === best || (cur.temp != null && best.temp != null && cur.temp >= best.temp - 1));
+    return nowOk ? { ...cur, now: true } : { ...best, now: false };
   };
 
   // ---------------------------------------------------------------------------------------------
@@ -635,6 +678,7 @@
                 { name: "language", selector: { select: { mode: "dropdown", options: langOptions } } },
               ] },
               { name: "show_outside", selector: { boolean: {} } },
+              { name: "best_time", selector: { boolean: {} } },
             ],
           },
         ],
@@ -652,7 +696,7 @@
           throw new Error(tr(langOf(this._hass, config), "err_entity", { key: "window" }));
         }
       }
-      this._config = { show_outside: true, ...config };
+      this._config = { show_outside: true, best_time: true, ...config };
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       if (this._hass) this._update();
     }
@@ -663,6 +707,39 @@
       const c = this._config;
       return [c.weather, c.outdoor_temperature, c.outdoor_humidity, c.rain, c.wind, c.air_quality, c.pollen, c.burning, c.note,
         ...(c.rooms || []).flatMap((r) => (r ? [r.co2, r.humidity, r.temperature, ...windowIds(r.window)] : []))].filter((x) => typeof x === "string" && x);
+    }
+
+    // hourly forecast of the weather entity, the same subscription the built-in weather forecast card uses
+    _update() {
+      this._subscribeForecast();
+      this._render();
+    }
+    _subscribeForecast() {
+      const c = this._config, h = this._hass;
+      const want = c && c.best_time !== false && c.weather && h && h.states[c.weather] && h.connection ? c.weather : null;
+      if (want === this._fcEntity) return;
+      this._unsubscribeForecast();
+      this._fcEntity = want;
+      this._fc = null;
+      if (!want) return;
+      const supported = Number(h.states[want].attributes.supported_features) || 0;
+      if (!(supported & 2)) return; // no hourly forecast
+      try {
+        this._fcUnsub = h.connection.subscribeMessage((ev) => {
+          this._fc = (ev && ev.forecast) || [];
+          this._render();
+        }, { type: "weather/subscribe_forecast", forecast_type: "hourly", entity_id: want });
+      } catch (e) { this._fcUnsub = null; }
+    }
+    _unsubscribeForecast() {
+      const u = this._fcUnsub;
+      this._fcUnsub = null;
+      if (u) Promise.resolve(u).then((f) => { if (typeof f === "function") f(); }).catch(() => {});
+    }
+    disconnectedCallback() {
+      super.disconnectedCallback();
+      this._unsubscribeForecast();
+      this._fcEntity = null;
     }
 
     _thresholds() {
@@ -736,6 +813,7 @@
       if (note) parts.push(msg("", (ns.attributes && ns.attributes.icon) || "mdi:information-outline", note));
       if (!rooms.length) parts.push(msg("", "mdi:information-outline", t("not_configured_window")));
       for (const id of missing) parts.push(msg("warning", "mdi:alert-outline", t("not_found", { entity: id })));
+      let needAir = false;
       const rows = rooms.map((r) => {
         const { open, openMinutes } = windowState(h.states, r.window, now);
         const room = {
@@ -744,6 +822,7 @@
           open, openMinutes,
         };
         const v = windowVerdict(room, o, th);
+        if (["yes", "short", "no"].includes(v.verdict) || v.reasons.some((x) => x[0] === "r_co2" || x[0] === "r_humid")) needAir = true;
         const label = v.verdict === "unknown" ? t("no_reading") : t("v_" + v.verdict);
         const chip = v.minutes && ["short", "yes"].includes(v.verdict) ? `${label} · ${t("minutes_short", { n: v.minutes })}` : label;
         const vals = [];
@@ -760,6 +839,20 @@
           <span class="verdict v-${v.verdict}">${esc(chip)}</span>
         </div>`;
       });
+      // the best moment to air in the coming hours (only when a room needs air or the outside says no now)
+      if (needAir && c.best_time !== false && this._fc) {
+        const wa = (c.weather && h.states[c.weather] && h.states[c.weather].attributes) || {};
+        const other = outsideBlockers({ aq: o.aq, pollen: o.pollen, burning: o.burning }, th);
+        const best = bestAiringHour(this._fc, th, now, tzOf(h), { tempUnit: wa.temperature_unit, windUnit: wa.wind_speed_unit, nowBlocked: other.hard.length > 0 });
+        if (best && best.none) parts.push(msg("", "mdi:clock-alert-outline", t("best_none", { n: best.hours })));
+        else if (best && best.now) parts.push(msg("", "mdi:clock-check-outline", t("best_now")));
+        else if (best) {
+          const details = [t("best_dry")];
+          if (best.temp != null) details.push(`${this._num(best.temp, 0)} °C`);
+          const tomorrow = dayOf(best.t, tzOf(h)) > dayOf(now, tzOf(h));
+          parts.push(msg("", "mdi:clock-outline", t(tomorrow ? "best_at_tomorrow" : "best_at", { time: this._time(best.t), details: details.join(", ") })));
+        }
+      }
       if (rows.length) parts.push(`<div class="rooms">${rows.join("")}</div>`);
       this._paint(BASE_CSS + WINDOW_CSS, parts.join(""));
     }
@@ -1087,7 +1180,7 @@
 
   // for the tests: pure helpers, not used by Home Assistant
   if (typeof globalThis !== "undefined" && globalThis.__AAC_TEST__) {
-    globalThis.__AAC_TEST__.helpers = { noteText, windowIds, windowState, absHumidity, toKmh, toBft, burningCode, pollenHigh, outsideBlockers, windowVerdict, airingMinutes, normaliseForecast, daySummary, dayOf, I18N, FORECAST_CACHE };
+    globalThis.__AAC_TEST__.helpers = { bestAiringHour, noteText, windowIds, windowState, absHumidity, toKmh, toBft, burningCode, pollenHigh, outsideBlockers, windowVerdict, airingMinutes, normaliseForecast, daySummary, dayOf, I18N, FORECAST_CACHE };
   }
   console.info(`%c AIR-ADVICE-CARDS %c ${AAC_VERSION} `, "color:#fff;background:#3F6E5A;font-weight:600", "color:#3F6E5A;background:#fff");
 })();

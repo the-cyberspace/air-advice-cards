@@ -84,6 +84,12 @@ in YAML.
       - binary_sensor.living_room_tilt_window
 ```
 
+**Best moment to air.** When a room needs air, the card also looks at the hourly forecast of the weather entity and
+tells the best moment in the coming 12 hours: dry, little wind and as mild as possible, so you lose the least heat
+(for example *Best moment to air: 14:00 · dry, 9 °C*). Hours between 23:00 and 07:00 are skipped. Air quality, pollen
+and wood burning are not in a weather forecast: when one of them says no right now, the card points to a later hour.
+Turn it off with `best_time: false`. A weather entity without an hourly forecast shows no line.
+
 Separate outdoor sensors can replace the weather entity: `outdoor_temperature`, `outdoor_humidity`, `rain`
 (a rain rate sensor in mm/h or a binary sensor) and `wind` (km/h or Beaufort).
 
@@ -97,6 +103,7 @@ Separate outdoor sensors can replace the weather entity: `outdoor_temperature`, 
 | `rain_soft` / `rain_hard` | 0.5 / 4 | rain (mm/h) for "briefly" / "no" |
 | `wind_soft` / `wind_hard` | 40 / 60 | wind (km/h) for "briefly" / "no" |
 | `cold` | 10 | outdoor temperature (°C) below which airing is kept short and an open window gets a "close it" reminder |
+| `best_time` | `true` | show the best moment to air from the hourly forecast of the weather entity |
 
 ## Wood burning card
 
@@ -124,9 +131,42 @@ air-advice-warning-color: "#8a5a00"
 air-advice-bad-color: "#b3261e"
 ```
 
+## How the data is updated
+
+Both cards redraw when one of their entities changes, and once a minute for the open time of a window. The window
+advice card subscribes to the hourly forecast of the weather entity, just like the built-in weather forecast card; Home
+Assistant pushes a new forecast when the weather integration has one. The wood burning card asks the action
+`stookwijzer.get_forecast` at most once every 30 minutes, shared by all cards on the page.
+
 ## Privacy and data use
 
-The cards only read entities in your own Home Assistant. They do not contact any other service.
+The cards only read entities in your own Home Assistant, the hourly forecast of your weather entity and the forecast
+of the Stookwijzer integration through Home Assistant's own WebSocket API. They do not contact any other service and
+store nothing.
+
+## Known limitations
+
+- The advice is a rule of thumb from your own sensors, not a measurement of the air outside your window.
+- The best moment to air only looks at the weather (rain, wind and temperature) per hour. Air quality, pollen and wood
+  burning advice are taken from now.
+- The visual editor shows one window per room; more windows per room are set in YAML.
+
+## Removal
+
+Remove the cards from your dashboards, then remove the resource (Settings → Dashboards → ⋮ → Resources) and the file
+`air-advice-cards.js`.
+
+## Languages
+
+The cards follow your profile language and are available in English and Dutch. Set `language: en` or `language: nl`
+on a card to choose one yourself.
+
+### Nederlands
+
+Twee dashboardkaarten die je bestaande sensoren omzetten in gewoon advies: **mag het raam open?** per kamer (ja, kort,
+nee of niet nodig, en bij een open raam: blijven luchten, genoeg of dicht doen), met het beste luchtmoment van de
+komende uren uit de uurverwachting, en het **stookadvies** voor vandaag en morgen in blokken van 6 uur uit de
+Stookwijzer-integratie. De kaarten lezen alleen je eigen Home Assistant.
 
 ## Contributing
 

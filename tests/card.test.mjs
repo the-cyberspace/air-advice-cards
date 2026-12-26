@@ -377,3 +377,79 @@ test("editor schemas: every field has a label in both languages; every verdict a
     }
   }
 });
+
+// hourly forecast around NOW (Wednesday 23 December 09:00 Amsterdam): hour i starts at 09:00 + i
+const hourly = (rows) => rows.map(([i, temperature, precipitation, wind_speed, condition]) => ({
+  datetime: new Date(NOW + i * 3600e3).toISOString(), temperature, precipitation, wind_speed, condition: condition || "cloudy",
+}));
+
+test("best moment to air: dry, calm and mildest; night hours skipped; now when it is as good", () => {
+  const { helpers } = load();
+  // now rain, at 13:00 and 14:00 dry; 14:00 is milder
+  const fc = hourly([[0, 6, 1.2, 10], [1, 6, 0.8, 10], [4, 8, 0, 12], [5, 9, 0, 14], [6, 8, 2, 12]]);
+  const b = helpers.bestAiringHour(fc, {}, NOW, TZ);
+  assert.equal(b.now, false);
+  assert.equal(b.t, NOW + 5 * 3600e3);
+  assert.equal(b.temp, 9);
+  // the current hour dry and within 1 °C of the best: now
+  const fc2 = hourly([[0, 8.4, 0, 10], [2, 9, 0, 10]]);
+  assert.equal(helpers.bestAiringHour(fc2, {}, NOW, TZ).now, true);
+  // ... unless air quality, pollen or wood burning says no right now
+  const nb = helpers.bestAiringHour(fc2, {}, NOW, TZ, { nowBlocked: true });
+  assert.equal(nb.now, false);
+  assert.equal(nb.t, NOW + 2 * 3600e3);
+  // too windy everywhere: none; no forecast: null
+  assert.equal(helpers.bestAiringHour(hourly([[1, 9, 0, 70], [2, 9, 0, 45]]), {}, NOW, TZ).none, true);
+  assert.equal(helpers.bestAiringHour([], {}, NOW, TZ), null);
+  // hours from 23:00 to 07:00 are skipped (14 h ahead = 23:00, 22 h ahead = 07:00)
+  const night = helpers.bestAiringHour(hourly([[0, 5, 3, 10], [14, 12, 0, 5], [22, 7, 0, 5]]), {}, NOW, TZ, { hours: 24 });
+  assert.equal(night.t, NOW + 22 * 3600e3);
+  // condition without precipitation, and wind in m/s
+  assert.equal(helpers.bestAiringHour(hourly([[1, 9, undefined, 5, "pouring"], [2, 7, undefined, 5]]), {}, NOW, TZ, { windUnit: "m/s" }).t, NOW + 2 * 3600e3);
+  assert.equal(helpers.bestAiringHour(hourly([[1, 9, 0, 12]]), {}, NOW, TZ, { windUnit: "m/s" }).none, true);
+});
+
+test("window card shows the best moment to air when a room needs air", async () => {
+  const { Window } = load();
+  const states = [
+    ["weather.home", "rainy", { temperature: 6, humidity: 94, wind_speed: 9, wind_speed_unit: "km/h", temperature_unit: "°C", supported_features: 3 }],
+    ["sensor.bed_co2", "1400", { unit_of_measurement: "ppm" }],
+  ];
+  const card = new Window();
+  const h = hass(states);
+  h.connection = { subscribeMessage: (cb, m) => { card._sub = m; cb({ forecast: hourly([[0, 6, 1.5, 9, "rainy"], [3, 8, 0, 10], [4, 9, 0, 11]]) }); return Promise.resolve(() => { card._unsubbed = true; }); } };
+  const realNow = Date.now;
+  Date.now = () => NOW;
+  try {
+    card.setConfig({ weather: "weather.home", rooms: [{ name: "Bedroom", co2: "sensor.bed_co2" }] });
+    card.hass = h;
+  } finally { Date.now = realNow; }
+  assert.equal(card._sub.type, "weather/subscribe_forecast");
+  assert.equal(card._sub.forecast_type, "hourly");
+  assert.match(card.shadowRoot.innerHTML, /Best moment to air: 13:00 · dry, 9 °C/);
+  card.disconnectedCallback();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(card._unsubbed, true);
+  // best_time: false: no subscription and no line
+  const { html } = await render(Window, { weather: "weather.home", best_time: false, rooms: [{ name: "Bedroom", co2: "sensor.bed_co2" }] }, states);
+  assert.doesNotMatch(html, /Best moment/);
+});
+
+test("Dutch: now is a good moment, and nothing when no room needs air", async () => {
+  const { Window } = load("nl");
+  const mk = (co2) => {
+    const states = [
+      ["weather.home", "cloudy", { temperature: 9, humidity: 80, wind_speed: 9, wind_speed_unit: "km/h", temperature_unit: "°C", supported_features: 2 }],
+      ["sensor.bed_co2", co2, { unit_of_measurement: "ppm" }],
+    ];
+    const card = new Window();
+    const h = hass(states, "nl");
+    h.connection = { subscribeMessage: (cb) => { cb({ forecast: hourly([[0, 9, 0, 9], [2, 9.5, 0, 9]]) }); return Promise.resolve(() => {}); } };
+    const realNow = Date.now;
+    Date.now = () => NOW;
+    try { card.setConfig({ weather: "weather.home", language: "nl", rooms: [{ name: "Slaapkamer", co2: "sensor.bed_co2" }] }); card.hass = h; } finally { Date.now = realNow; }
+    return card.shadowRoot.innerHTML;
+  };
+  assert.match(mk("1300"), /Nu is een goed moment om te luchten/);
+  assert.doesNotMatch(mk("600"), /luchtmoment|goed moment/);
+});

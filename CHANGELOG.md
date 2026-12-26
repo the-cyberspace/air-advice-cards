@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.4.0 (2026-12-27)
+
+### Added
+
+- `window-advice-card`: the best moment to air in the coming 12 hours, from the hourly forecast of the weather entity
+  (the same `weather/subscribe_forecast` subscription the built-in weather forecast card uses): dry, little wind and as
+  mild as possible, between 07:00 and 23:00. "Now is a good moment to air" when the current hour is as good, "No dry,
+  calm moment" when there is none. Only shown when a room needs air or the outside says no right now; `best_time: false`
+  turns it off.
+
 ## 0.3.2 (2026-12-24)
 
 ### Changed
