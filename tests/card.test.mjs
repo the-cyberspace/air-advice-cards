@@ -284,6 +284,15 @@ test("forecast blocks and day summaries", () => {
   assert.equal(tomorrow.code, "orange");
   assert.equal(tomorrow.knownUntil, Date.parse("2026-12-24T04:00:00+01:00"));
   assert.equal(helpers.daySummary(blocks, today + 2, TZ, NOW).code, null);
+  assert.equal(s.okNextDay, false);
+  // a yellow run from 22:00 to 04:00 ends the next morning (C599, 30 Dec 2026)
+  const night = helpers.normaliseForecast([
+    { datetime: "2026-12-23T16:00:00+01:00", advice: "code_red", final: true },
+    { datetime: "2026-12-23T22:00:00+01:00", advice: "code_yellow", final: true },
+  ], NOW);
+  const n = helpers.daySummary(night, today, TZ, NOW);
+  assert.equal(n.okTo, Date.parse("2026-12-24T04:00:00+01:00"));
+  assert.equal(n.okNextDay, true);
 });
 
 test("wood burning card: forecast through the Stookwijzer action, today and tomorrow", async () => {

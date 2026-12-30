@@ -14,7 +14,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const AAC_VERSION = "0.4.1";
+  const AAC_VERSION = "0.4.2";
   const WINDOW_TAG = "window-advice-card";
   const WOOD_TAG = "wood-burning-card";
   const DOC_URL = "https://github.com/the-cyberspace/air-advice-cards";
@@ -80,6 +80,7 @@
       tomorrow: "Tomorrow",
       d_yellow: "Burning is possible",
       d_yellow_from: "Burning is possible from {from} to {to}",
+      d_yellow_from_night: "Burning is possible from {from} to {to} the next morning",
       d_orange: "Better not to burn",
       d_red: "Do not burn",
       d_unknown: "No forecast yet",
@@ -205,6 +206,7 @@
       tomorrow: "Morgen",
       d_yellow: "Stoken kan",
       d_yellow_from: "Stoken kan van {from} tot {to}",
+      d_yellow_from_night: "Stoken kan van {from} tot {to} de volgende ochtend",
       d_orange: "Liever niet stoken",
       d_red: "Niet stoken",
       d_unknown: "Nog geen verwachting",
@@ -512,7 +514,9 @@
     const end = known[known.length - 1].t + BLOCK;
     // the forecast stops before the end of this day: say until when it is known
     const knownUntil = dayOf(end, tz) === day ? end : null;
-    return { code, blocks: own, okFrom, okTo, final: known.every((b) => b.final), knownUntil };
+    // the yellow run ends after midnight (e.g. 22:00 to 04:00): say so, "from 22:00 to 04:00" reads as backwards
+    const okNextDay = okTo !== null && dayOf(okTo - 1, tz) > day;
+    return { code, blocks: own, okFrom, okTo, okNextDay, final: known.every((b) => b.final), knownUntil };
   };
 
   // one state line (STYLE.md section 6): kind "", "warning" or "error"; no icon = loading spinner
@@ -1021,7 +1025,7 @@
       const t = (k, v) => this._t(k, v);
       let text = t("d_unknown");
       if (s.code === "yellow") text = t("d_yellow");
-      else if (s.code && s.okFrom !== null) text = t("d_yellow_from", { from: this._time(s.okFrom), to: this._time(s.okTo) });
+      else if (s.code && s.okFrom !== null) text = t(s.okNextDay ? "d_yellow_from_night" : "d_yellow_from", { from: this._time(s.okFrom), to: this._time(s.okTo) });
       else if (s.code) text = t("d_" + s.code);
       const notes = [];
       if (s.code && !s.final) notes.push(t("d_preliminary"));

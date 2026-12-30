@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.4.2 (2026-12-30)
+
+### Changed
+
+- `wood-burning-card`: when the yellow blocks run past midnight, the day line says "from 22:00 to 04:00 the next
+  morning" instead of "from 22:00 to 04:00".
+
 ## 0.4.1 (2026-12-30)
 
 ### Fixed
