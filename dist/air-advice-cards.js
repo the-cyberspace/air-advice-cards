@@ -14,7 +14,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const AAC_VERSION = "0.4.0";
+  const AAC_VERSION = "0.4.1";
   const WINDOW_TAG = "window-advice-card";
   const WOOD_TAG = "wood-burning-card";
   const DOC_URL = "https://github.com/the-cyberspace/air-advice-cards";
@@ -51,6 +51,7 @@
       r_cold_short: "{n} minutes is enough in this cold",
       r_warm: "the outdoor air is fine",
       r_airing_left: "about {n} min to go",
+      r_close_soon: "at most {n} more min in this cold, then close",
       r_airing_until: "until the CO2 is below {value}",
       r_enough: "aired enough, the window can close",
       r_cooling: "open for {n} min while it is {temp} outside, the room cools down",
@@ -175,6 +176,7 @@
       r_cold_short: "{n} minuten is genoeg bij deze kou",
       r_warm: "de buitenlucht is goed",
       r_airing_left: "nog ongeveer {n} min",
+      r_close_soon: "nog hooguit {n} min bij deze kou, dan dicht",
       r_airing_until: "tot de CO2 onder {value} is",
       r_enough: "genoeg gelucht, het raam mag dicht",
       r_cooling: "al {n} min open bij {temp} buiten, de kamer koelt af",
@@ -429,7 +431,13 @@
       }
       if (cold && om >= minutes + 5 && !cooling) return { verdict: "close", minutes: null, reasons: [["r_cooling", { n: om, temp: o.temp }]], hard, soft };
       const left = minutes - om;
-      return { verdict: "open_ok", minutes: left > 0 ? left : null, reasons: [left > 0 ? ["r_airing_left", { n: left }] : ["r_airing_until", { co2: th.co2_good }]], hard, soft };
+      if (left > 0) return { verdict: "open_ok", minutes: left, reasons: [["r_airing_left", { n: left }]], hard, soft };
+      // cold: the window closes at minutes + 5 anyway, so name that end instead of a CO2 target it cannot reach in time
+      if (cold && !cooling) {
+        const rest = Math.max(minutes + 5 - om, 1);
+        return { verdict: "open_ok", minutes: rest, reasons: [["r_close_soon", { n: rest }]], hard, soft };
+      }
+      return { verdict: "open_ok", minutes: null, reasons: [["r_airing_until", { co2: th.co2_good }]], hard, soft };
     }
     if (hard.length) return { verdict: "no", minutes: null, reasons: [["r_wait", { list: hard }], ...need], hard, soft };
     if (need.length && soft.length) return { verdict: "short", minutes, reasons: [...need, ["r_soft", { list: soft }]], hard, soft };

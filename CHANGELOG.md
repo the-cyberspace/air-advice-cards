@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.4.1 (2026-12-30)
+
+### Fixed
+
+- `window-advice-card`: with an open window in the cold, past the airing time, the advice said "until the CO2 is below
+  700 ppm" and a few minutes later "close, the room cools down". It now says "at most N more min in this cold, then
+  close", so the two moments no longer contradict each other.
+
 ## 0.4.0 (2026-12-27)
 
 ### Added

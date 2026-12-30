@@ -154,6 +154,13 @@ test("window advice: open window", () => {
   const busy = verdict(helpers, { co2: 1100, open: true, openMinutes: 2 });
   assert.equal(busy.verdict, "open_ok");
   assert.equal(busy.minutes, 8);
+  // cold outside, past the airing time: name the closing time, not a CO2 target (C599, 30 Dec 2026)
+  const soon = verdict(helpers, { co2: 820, temp: 16, open: true, openMinutes: 17 }, { temp: 9 });
+  assert.equal(soon.verdict, "open_ok");
+  assert.equal(soon.reasons[0][0], "r_close_soon");
+  assert.ok(soon.minutes >= 1);
+  const mild = verdict(helpers, { co2: 820, temp: 20, open: true, openMinutes: 40 }, { temp: 15 });
+  assert.equal(mild.reasons[0][0], "r_airing_until");
   // humid room, but outside is more humid: close
   assert.equal(verdict(helpers, { humidity: 70, open: true, openMinutes: 2 }, { temp: 16, absHum: 14 }).verdict, "close");
 });
