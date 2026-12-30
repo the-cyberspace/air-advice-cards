@@ -252,6 +252,10 @@ test("extra line from a note sensor (I794): text shown, empty/unknown/off hidden
   const b = await render(Window, cfg, [...base, ["sensor.tip", "unknown", { icon: "mdi:sprout" }]], "nl");
   assert.doesNotMatch(b.html, /mdi:sprout/);
   assert.throws(() => new Window().setConfig({ note: "geen-entiteit" }), /note/);
+  // the icon attribute is escaped too (hacs/default#17640 review)
+  const c = await render(Window, cfg, [...base, ["sensor.tip", "Tip", { icon: 'mdi:x"><img src=x onerror=alert(1)>' }]], "nl");
+  assert.doesNotMatch(c.html, /<img/);
+  assert.match(c.html, /icon="mdi:x&quot;&gt;&lt;img/);
 });
 
 const FORECAST = [

@@ -38,15 +38,25 @@ Both cards have a visual editor and are available in English and Dutch (they fol
 
 ## Installation
 
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=air-advice-cards&category=plugin)
+
+### Home Assistant Marketplace
+
+1. Open **Settings → Marketplace**, search for **Air advice cards** and install it.
+   Until it is listed in the Marketplace catalog, add it from its link: select **Add from link** (top right), paste
+   `https://github.com/the-cyberspace/air-advice-cards` and select **Add**. The type is detected automatically.
+   The Marketplace adds the dashboard resource for you.
+2. Reload the browser.
+
 ### Manual
 
-1. Download `air-advice-cards.js` from the latest release (or `dist/air-advice-cards.js`).
+1. Download `air-advice-cards.js` from the [latest release](https://github.com/the-cyberspace/air-advice-cards/releases/latest).
 2. Copy it to `<config>/www/air-advice-cards.js`.
 3. Add a dashboard resource (Settings → Dashboards → ⋮ → Resources), type **JavaScript module**. Change the
    version after `?v=` with every update, so browsers load the new file:
 
 ```yaml
-url: /local/air-advice-cards.js?v=0.1.0
+url: /local/air-advice-cards.js?v=0.4.3
 type: module
 ```
 

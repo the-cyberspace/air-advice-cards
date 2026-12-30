@@ -14,7 +14,7 @@
  * MIT License, (c) 2026 the-cyberspace
  */
 (() => {
-  const AAC_VERSION = "0.4.2";
+  const AAC_VERSION = "0.4.3";
   const WINDOW_TAG = "window-advice-card";
   const WOOD_TAG = "wood-burning-card";
   const DOC_URL = "https://github.com/the-cyberspace/air-advice-cards";
@@ -520,7 +520,7 @@
   };
 
   // one state line (STYLE.md section 6): kind "", "warning" or "error"; no icon = loading spinner
-  const msg = (kind, icon, text) => `<div class="tc-msg${kind ? " " + kind : ""}" role="${kind ? "alert" : "status"}">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : `<ha-spinner size="small"></ha-spinner>`}<span>${esc(text)}</span></div>`;
+  const msg = (kind, icon, text) => `<div class="tc-msg${kind ? " " + kind : ""}" role="${kind ? "alert" : "status"}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : `<ha-spinner size="small"></ha-spinner>`}<span>${esc(text)}</span></div>`;
 
   const langOptions = [{ value: "en", label: "English" }, { value: "nl", label: "Nederlands" }];
   const formLabels = (t) => ({

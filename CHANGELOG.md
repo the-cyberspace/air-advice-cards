@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## Unreleased
 
+## 0.4.3 (unreleased)
+
+### Fixed
+
+- `window-advice-card`: the `icon` attribute of the `note` entity is now escaped before it goes into the card's HTML,
+  so an attribute with quotes or markup can no longer inject HTML into the dashboard.
+
+### Changed
+
+- README: installation through the Home Assistant Marketplace comes first; the manual steps follow.
+
 ## 0.4.2 (2026-12-30)
 
 ### Changed
